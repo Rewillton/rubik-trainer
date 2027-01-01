@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rubik oktató és gyakorló (Prototípus)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-text: #0f172a;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0284c7;
+      --accent-text: #ffffff;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    select, button, input, textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.7rem;
+    }
+
+    button {
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.05s ease;
+    }
+
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.99); }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    button.danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    nav.tabs {
+      max-width: 960px;
+      margin: 0.75rem auto 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+    }
+
+    nav.tabs button {
+      background: var(--bg);
+      font-weight: 600;
+      padding: 0.55rem 0.4rem;
+    }
+
+    nav.tabs button.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 1rem auto 3rem;
+      padding: 0 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+      margin-top: 0.85rem;
+    }
+
+    .search-row input {
+      flex: 1 1 auto;
+      min-width: 180px;
+    }
+
+    .stage-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .stage-filter-btn {
+      background: var(--bg);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.38rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    .stage-filter-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    .stage-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .stage-group-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.9rem;
+      margin-bottom: 0.65rem;
+      text-align: left;
+    }
+
+    .stage-group-toggle:hover {
+      border-color: var(--accent);
+    }
+
+    .stage-group-left {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .stage-chevron {
+      display: inline-block;
+      transition: transform 0.16s ease;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    .stage-chevron.collapsed {
+      transform: rotate(-90deg);
+    }
+
+    .stage-group-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .algo-item {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .algo-meta {
+      flex: 1 1 240px;
+    }
+
+    .algo-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.5rem;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      margin-right: 0.35rem;
+    }
+
+    .badge.learned {
+      background: rgba(34, 197, 94, 0.18);
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .alg-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1rem;
+      background: var(--bg);
+      padding: 0.45rem 0.65rem;
+      border-radius: 6px;
+      margin-top: 0.4rem;
+      display: inline-block;
+      letter-spacing: 0.04em;
+    }
+
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .pattern-editor-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .f2l-palette {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .f2l-color-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.3rem 0.55rem;
+      font-size: 0.85rem;
+      border-width: 2px;
+    }
+
+    .f2l-color-btn.active {
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .timer-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: clamp(2.4rem, 8vw, 4.2rem);
+      font-weight: 700;
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .scramble-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.15rem;
+      background: var(--bg);
+      padding: 0.75rem;
+      border-radius: 8px;
+      text-align: center;
+      letter-spacing: 0.03em;
+    }
+
+    .center-actions {
+      display: flex;
+      gap: 0.6rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">Rubik oktató &amp; gyakorló</div>
+      <div class="controls-bar">
+        <label>
+          <span class="muted">Kocka:</span>
+          <select id="cubeSelect">
+            <option value="3x3x3">3×3×3</option>
+            <option value="2x2x2">2×2×2</option>
+          </select>
+        </label>
+        <label>
+          <span class="muted">Mód:</span>
+          <select id="methodSelect">
+            <option value="beginner">Kezdő</option>
+            <option value="cfop">Profi (CFOP)</option>
+          </select>
+        </label>
+        <button id="themeBtn" type="button">Világos/Sötét</button>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Fő nézetek">
+      <button type="button" data-tab="learn" class="active">Tanulás</button>
+      <button type="button" data-tab="practice">Gyakorlás</button>
+      <button type="button" data-tab="solve">Kirakás</button>
+      <button type="button" data-tab="history">Előzmények</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. TANULÁS -->
+    <section id="tab-learn">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <div>
+            <h2 style="margin:0;">Oktatóanyag &amp; algoritmusok</h2>
+            <p class="muted" style="margin:0.25rem 0 0;">Válaszd ki, mit tanultál meg, vagy vegyél fel / szerkessz algoritmust.</p>
+          </div>
+          <button type="button" class="primary" id="toggleCustomFormBtn">+ Saját algoritmus</button>
+        </div>
+
+        <!-- Gyors kereső -->
+        <div class="search-row">
+          <input
+            id="algoSearchInput"
+            type="search"
+            placeholder="Keresés névre vagy algoritmusra (pl. Sune, Ua, R U R')..."
+            aria-label="Keresés névre vagy algoritmusra"
+          />
+          <button type="button" id="clearSearchBtn" title="Keresés törlése">×</button>
+        </div>
+
+        <!-- Szakasz szűrősáv -->
+        <div id="stageFilterBar" class="stage-filter-bar" aria-label="Szakasz szűrő"></div>
+
+        <form id="customForm" class="card hidden" style="margin-top:1rem; background:var(--bg);">
+          <h3 id="customFormTitle" style="margin-top:0;">Új saját algoritmus</h3>
+          <div class="grid-2">
+            <div>
+              <div class="form-row">
+                <label for="customStageSelect">Szakasz</label>
+                <select id="customStageSelect"></select>
+              </div>
+              <div class="form-row hidden" id="customStageOtherRow">
+                <label for="customStageOther">Egyéni szakasz neve</label>
+                <input id="customStageOther" type="text" placeholder="pl. Winter Variation / 6. lépés" />
+              </div>
+              <div class="form-row">
+                <label for="customName">Eset neve</label>
+                <input id="customName" type="text" placeholder="pl. F2L slot beforgatás / Sune / Ua-Perm" required />
+              </div>
+              <div class="form-row">
+                <label for="customAlg">Algoritmus (egyben is írhatod, pl. RUR'URU2R')</label>
+                <input id="customAlg" type="text" placeholder="pl. RUR'URU2R'" required />
+              </div>
+              <div class="muted" id="algPreviewText">Előnézet: —</div>
+            </div>
+
+            <!-- F2L 3D szerkesztő -->
+            <div id="f2lEditorSection" class="pattern-editor-box hidden">
+              <label>F2L 3-oldalas mintázat (válassz színt, majd kattints a mezőkre)</label>
+              <div id="f2lPalette" class="f2l-palette"></div>
+              <div id="f2lEditorContainer"></div>
+              <button type="button" id="resetF2lBtn">Alaphelyzet visszaállítása</button>
+            </div>
+
+            <!-- OLL szerkesztő -->
+            <div id="ollEditorSection" class="pattern-editor-box hidden">
+              <label>OLL felső mintázat (kattints a belső vagy külső mezőkre: sárga ↔ sötétszürke)</label>
+              <div id="ollEditorContainer"></div>
+              <button type="button" id="resetOllBtn">Alaphelyzet (mind sötét)</button>
+            </div>
+
+            <!-- PLL nyilas szerkesztő -->
+            <div id="pllEditorSection" class="pattern-editor-box hidden">
+              <label>PLL nyilak (kattints a <strong>kezdő</strong>, majd a <strong>cél</strong> mezőre)</label>
+              <div id="pllEditorContainer"></div>
+              <div class="btn-row">
+                <button type="button" id="undoPllArrowBtn">Utolsó visszavonása</button>
+                <button type="button" id="clearPllArrowsBtn">Nyilak törlése</button>
+              </div>
+              <div class="muted" id="pllEditorStatus">Kattints a kezdő mezőre...</div>
+            </div>
+          </div>
+
+          <div style="margin-top:0.85rem; display:flex; gap:0.5rem;">
+            <button type="submit" class="primary" id="saveCustomBtn">Mentés</button>
+            <button type="button" id="cancelCustomBtn">Mégse</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="learnList"></div>
+    </section>
+
+    <!-- 2. GYAKORLÁS -->
+    <section id="tab-practice" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <h2 style="margin:0;">Megtanult algoritmusok gyakorlása</h2>
+          <label style="display:flex; align-items:center; gap:0.4rem;">
+            <input type="checkbox" id="onlyLearnedToggle" checked />
+            <span>Csak a megtanultak</span>
+          </label>
+        </div>
+        <div id="practiceCardArea" style="margin-top:1rem;"></div>
+      </div>
+    </section>
+
+    <!-- 3. KIRAKÁS -->
+    <section id="tab-solve" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <h2 style="margin:0;">Kirakás és stopper</h2>
+          <button type="button" id="newScrambleBtn">Új keverés</button>
+        </div>
+        <p class="muted" style="margin-bottom:0.4rem;">Keverési sorrend:</p>
+        <div class="scramble-box" id="scrambleText"></div>
+
+        <div class="timer-display" id="timerDisplay">00.00</div>
+
+        <div class="center-actions">
+          <button type="button" class="primary" id="timerToggleBtn">Indítás / Leállítás (Szóköz)</button>
+          <button type="button" id="timerResetBtn">Nullázás</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ELŐZMÉNYEK & JSON -->
+    <section id="tab-history" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <div>
+            <h2 style="margin:0;">Hisztorikus kirakási idők &amp; mentés</h2>
+            <p class="muted" style="margin:0.25rem 0 0;">JSON export/import gépről-telefonra történő átvitelhez.</p>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" class="primary" id="exportJsonBtn">JSON Export</button>
+            <button type="button" id="importJsonBtn">JSON Import</button>
+            <input type="file" id="importFileInput" accept="application/json" class="hidden" />
+            <button type="button" class="danger" id="clearHistoryBtn">Idők törlése</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Időpont</th>
+              <th>Kocka</th>
+              <th>Kirakási idő</th>
+              <th>Keverés</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "rubik_trainer_mvp_v10";
+
+    // A kirakás haladási sorrendjében rendezve; a profi módban nincs Cross opció.
+    const STAGE_OPTIONS = {
+      cfop: [
+        { value: "F2L", label: "F2L (Első két réteg)" },
+        { value: "OLL", label: "OLL (Felső lap orientálása)" },
+        { value: "PLL", label: "PLL (Felső réteg permutálása)" },
+        { value: "__OTHER__", label: "Egyéb (egyéni szakasz)..." }
+      ],
+      beginner: [
+        { value: "1. lépés", label: "1. lépés (Fehér kereszt)" },
+        { value: "2. lépés", label: "2. lépés (Fehér sarkok)" },
+        { value: "3. lépés", label: "3. lépés (Középső réteg)" },
+        { value: "4. lépés", label: "4. lépés (Sárga kereszt)" },
+        { value: "5. lépés", label: "5. lépés (Sárga sarkok)" },
+        { value: "__OTHER__", label: "Egyéb (egyéni szakasz)..." }
+      ]
+    };
+
+    const F2L_COLORS = [
+      { code: "Y", label: "Sárga", hex: "#facc15" },
+      { code: "W", label: "Fehér", hex: "#ffffff" },
+      { code: "R", label: "Piros", hex: "#ef4444" },
+      { code: "G", label: "Zöld",  hex: "#22c55e" },
+      { code: "X", label: "Szürke", hex: "#9ca3af" }
+    ];
+
+    const F2L_COLOR_MAP = Object.fromEntries(F2L_COLORS.map(c => [c.code, c.hex]));
+
+    function createDefaultF2l() {
+      return {
+        U: [
+          "X", "X", "X",
+          "X", "Y", "X",
+          "X", "X", "X"
+        ],
+        F: [
+          "X", "X", "X",
+          "R", "R", "X",
+          "R", "R", "X"
+        ],
+        R: [
+          "X", "X", "X",
+          "X", "G", "G",
+          "X", "G", "G"
+        ]
+      };
+    }
+
+    function createEmptyOll() {
+      return {
+        top: Array(9).fill(0),
+        up: [0, 0, 0],
+        right: [0, 0, 0],
+        down: [0, 0, 0],
+        left: [0, 0, 0]
+      };
+    }
+
+    function createEmptyPll() {
+      return { arrows: [] };
+    }
+
+    const SUNE_OLL = {
+      top: [0, 1, 0, 1, 1, 1, 0, 1, 0],
+      up: [1, 0, 0],
+      right: [1, 0, 0],
+      down: [0, 0, 1],
+      left: [0, 0, 0]
+    };
+
+    const ANTISUNE_OLL = {
+      top: [0, 1, 0, 1, 1, 1, 0, 1, 0],
+      up: [0, 0, 1],
+      right: [0, 0, 0],
+      down: [1, 0, 0],
+      left: [1, 0, 0]
+    };
+
+    const UA_PERM_PLL = {
+      arrows: [
+        { from: 1, to: 3, bidi: false },
+        { from: 3, to: 5, bidi: false },
+        { from: 5, to: 1, bidi: false }
+      ]
+    };
+
+    const DEFAULT_ALGORITHMS = [
+      {
+        id: "3x3-beg-1",
+        cubeType: "3x3x3",
+        method: "beginner",
+        stage: "1. lépés",
+        name: "Fehér kereszt (alap)",
+        algorithm: "F R U R' U' F'",
+        learned: false,
+        isCustom: false,
+        f2lPattern: null,
+        ollPattern: null,
+        pllPattern: null
+      },
+      {
+        id: "3x3-beg-2",
+        cubeType: "3x3x3",
+        method: "beginner",
+        stage: "3. lépés",
+        name: "Jobb oldali él beforgatása",
+        algorithm: "U R U' R' U' F' U F",
+        learned: false,
+        isCustom: false,
+        f2lPattern: null,
+        ollPattern: null,
+        pllPattern: null
+      },
+      {
+        id: "3x3-cfop-f2l-1",
+        cubeType: "3x3x3",
+        method: "cfop",
+        stage: "F2L",
+        name: "Alap F2L pár beforgatása (jobb slot)",
+        algorithm: "U R U' R'",
+        learned: false,
+        isCustom: false,
+        f2lPattern: createDefaultF2l(),
+        ollPattern: null,
+        pllPattern: null
+      },
+      {
+        id: "3x3-cfop-sune",
+        cubeType: "3x3x3",
+        method: "cfop",
+        stage: "OLL",
+        name: "Sune (OLL 27)",
+        algorithm: "R U R' U R U2 R'",
+        learned: false,
+        isCustom: false,
+        f2lPattern: null,
+        ollPattern: SUNE_OLL,
+        pllPattern: null
+      },
+      {
+        id: "3x3-cfop-antisune",
+        cubeType: "3x3x3",
+        method: "cfop",
+        stage: "OLL",
+        name: "Anti-Sune (OLL 26)",
+        algorithm: "R U2 R' U' R U' R'",
+        learned: false,
+        isCustom: false,
+        f2lPattern: null,
+        ollPattern: ANTISUNE_OLL,
+        pllPattern: null
+      },
+      {
+        id: "3x3-cfop-ua",
+        cubeType: "3x3x3",
+        method: "cfop",
+        stage: "PLL",
+        name: "Ua-Perm (3 él cseréje)",
+        algorithm: "M2 U M U2 M' U M2",
+        learned: false,
+        isCustom: false,
+        f2lPattern: null,
+        ollPattern: null,
+        pllPattern: UA_PERM_PLL
+      },
+      {
+        id: "2x2-beg-1",
+        cubeType: "2x2x2",
+        method: "beginner",
+        stage: "1. lépés",
+        name: "Sárga sarok forgatás (Sune)",
+        algorithm: "R U R' U R U2 R'",
+        learned: false,
+        isCustom: false,
+        f2lPattern: null,
+        ollPattern: null,
+        pllPattern: null
+      }
+    ];
+
+    function normalizeStageKey(stage) {
+      return String(stage || "").trim().toUpperCase();
+    }
+
+    function isF2lStage(stage) {
+      return normalizeStageKey(stage).includes("F2L");
+    }
+
+    function isPllStage(stage) {
+      return normalizeStageKey(stage).includes("PLL");
+    }
+
+    function isOllStage(stage) {
+      return normalizeStageKey(stage).includes("OLL");
+    }
+
+    function formatAlgorithmMoves(rawInput) {
+      if (!rawInput) return "";
+
+      const compact = String(rawInput)
+        .replace(/[’‘´`]/g, "'")
+        .replace(/\s+/g, "")
+        .trim();
+
+      if (!compact) return "";
+
+      const moveRegex = /(?:[2-9]-)?(?:[UDLRFBMESxyz])w?(?:'|[2-9])?/g;
+      const matches = compact.match(moveRegex);
+
+      if (matches && matches.join("") === compact) {
+        return matches.join(" ");
+      }
+
+      return String(rawInput).trim().replace(/\s+/g, " ");
+    }
+
+    function isValidF2lPattern(p) {
+      return (
+        p &&
+        Array.isArray(p.U) && p.U.length === 9 &&
+        Array.isArray(p.F) && p.F.length === 9 &&
+        Array.isArray(p.R) && p.R.length === 9
+      );
+    }
+
+    function isValidOllPattern(p) {
+      return (
+        p &&
+        Array.isArray(p.top) && p.top.length === 9 &&
+        Array.isArray(p.up) && p.up.length === 3 &&
+        Array.isArray(p.right) && p.right.length === 3 &&
+        Array.isArray(p.down) && p.down.length === 3 &&
+        Array.isArray(p.left) && p.left.length === 3
+      );
+    }
+
+    function isValidPllPattern(p) {
+      return p && Array.isArray(p.arrows);
+    }
+
+    function renderF2lSvg(data, { size = 132, interactive = false, onStickerClick = null } = {}) {
+      if (!isValidF2lPattern(data)) return null;
+
+      const origin = { x: 108, y: 14 };
+      const vecU = { x: 30, y: 8 };
+      const vecV = { x: -24, y: 17 };
+      const vecW = { x: 0, y: 34 };
+
+      function project(u, v, w) {
+        return {
+          x: origin.x + u * vecU.x + v * vecV.x + w * vecW.x,
+          y: origin.y + u * vecU.y + v * vecV.y + w * vecW.y
+        };
+      }
+
+      function insetQuad(p00, p10, p11, p01, t = 0.08) {
+        const lerp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+        const top0 = lerp(p00, p10, t);
+        const top1 = lerp(p00, p10, 1 - t);
+        const bot0 = lerp(p01, p11, t);
+        const bot1 = lerp(p01, p11, 1 - t);
+
+        const q00 = lerp(top0, bot0, t);
+        const q10 = lerp(top1, bot1, t);
+        const q11 = lerp(top1, bot1, 1 - t);
+        const q01 = lerp(top0, bot0, 1 - t);
+
+        return `${q00.x.toFixed(1)},${q00.y.toFixed(1)} ${q10.x.toFixed(1)},${q10.y.toFixed(1)} ${q11.x.toFixed(1)},${q11.y.toFixed(1)} ${q01.x.toFixed(1)},${q01.y.toFixed(1)}`;
+      }
+
+      const polyStr = (pts) => pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const u00 = project(0, 0, 0), u30 = project(3, 0, 0), u33 = project(3, 3, 0), u03 = project(0, 3, 0);
+      const f03 = project(0, 3, 3), f33 = project(3, 3, 3), r30 = project(3, 0, 3);
+
+      let shapes = "";
+      shapes += `<polygon points="${polyStr([u00, u30, u33, u03])}" fill="#ffffff" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" />`;
+      shapes += `<polygon points="${polyStr([u03, u33, f33, f03])}" fill="#ffffff" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" />`;
+      shapes += `<polygon points="${polyStr([u33, u30, r30, f33])}" fill="#ffffff" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" />`;
+
+      const stickerAttrs = (face, idx) =>
+        interactive
+          ? `style="cursor:pointer;" data-f2l-face="${face}" data-f2l-idx="${idx}"`
+          : "";
+
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+          const idx = row * 3 + col;
+          const pts = insetQuad(
+            project(col, row, 0),
+            project(col + 1, row, 0),
+            project(col + 1, row + 1, 0),
+            project(col, row + 1, 0)
+          );
+          const fill = F2L_COLOR_MAP[data.U[idx]] || "#9ca3af";
+          shapes += `<polygon points="${pts}" fill="${fill}" stroke="#374151" stroke-width="1.2" stroke-linejoin="round" ${stickerAttrs("U", idx)} />`;
+        }
+      }
+
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+          const idx = row * 3 + col;
+          const pts = insetQuad(
+            project(col, 3, row),
+            project(col + 1, 3, row),
+            project(col + 1, 3, row + 1),
+            project(col, 3, row + 1)
+          );
+          const fill = F2L_COLOR_MAP[data.F[idx]] || "#9ca3af";
+          shapes += `<polygon points="${pts}" fill="${fill}" stroke="#374151" stroke-width="1.2" stroke-linejoin="round" ${stickerAttrs("F", idx)} />`;
+        }
+      }
+
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+          const idx = row * 3 + col;
+          const v0 = 3 - col;
+          const v1 = 3 - (col + 1);
+          const pts = insetQuad(
+            project(3, v0, row),
+            project(3, v1, row),
+            project(3, v1, row + 1),
+            project(3, v0, row + 1)
+          );
+          const fill = F2L_COLOR_MAP[data.R[idx]] || "#9ca3af";
+          shapes += `<polygon points="${pts}" fill="${fill}" stroke="#374151" stroke-width="1.2" stroke-linejoin="round" ${stickerAttrs("R", idx)} />`;
+        }
+      }
+
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = `
+        <svg width="${size}" height="${size}" viewBox="0 0 215 200" role="img" aria-label="F2L 3D mintázat">
+          ${shapes}
+        </svg>
+      `;
+      const svg = wrapper.firstElementChild;
+
+      if (interactive && typeof onStickerClick === "function") {
+        svg.querySelectorAll("[data-f2l-face]").forEach(el => {
+          el.addEventListener("click", () => {
+            onStickerClick(el.dataset.f2lFace, Number(el.dataset.f2lIdx));
+          });
+        });
+      }
+
+      return svg;
+    }
+
+    function renderOllSvg(data, { size = 120, interactive = false, onToggle = null } = {}) {
+      if (!isValidOllPattern(data)) return null;
+
+      const pad = size * 0.16;
+      const inner = size - pad * 2;
+      const cell = inner / 3;
+      const bevel = pad * 0.25;
+
+      const fillOf = (v) => (v ? "#facc15" : "#3f3f46");
+      const attrs = (part, idx) =>
+        interactive
+          ? `style="cursor:pointer;" data-part="${part}" data-idx="${idx}"`
+          : "";
+
+      let shapes = "";
+
+      for (let i = 0; i < 3; i++) {
+        const x0 = pad + i * cell;
+        const x1 = x0 + cell;
+        const yTop = bevel;
+        const yBot = pad - 2;
+        const pts = `${x0 + bevel * 0.5},${yTop} ${x1 - bevel * 0.5},${yTop} ${x1 - 1},${yBot} ${x0 + 1},${yBot}`;
+        shapes += `<polygon points="${pts}" fill="${fillOf(data.up[i])}" stroke="#111827" stroke-width="2" stroke-linejoin="round" ${attrs("up", i)} />`;
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const x0 = pad + i * cell;
+        const x1 = x0 + cell;
+        const yTop = pad + inner + 2;
+        const yBot = size - bevel;
+        const pts = `${x0 + 1},${yTop} ${x1 - 1},${yTop} ${x1 - bevel * 0.5},${yBot} ${x0 + bevel * 0.5},${yBot}`;
+        shapes += `<polygon points="${pts}" fill="${fillOf(data.down[i])}" stroke="#111827" stroke-width="2" stroke-linejoin="round" ${attrs("down", i)} />`;
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const y0 = pad + i * cell;
+        const y1 = y0 + cell;
+        const xLeft = bevel;
+        const xRight = pad - 2;
+        const pts = `${xLeft},${y0 + bevel * 0.5} ${xRight},${y0 + 1} ${xRight},${y1 - 1} ${xLeft},${y1 - bevel * 0.5}`;
+        shapes += `<polygon points="${pts}" fill="${fillOf(data.left[i])}" stroke="#111827" stroke-width="2" stroke-linejoin="round" ${attrs("left", i)} />`;
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const y0 = pad + i * cell;
+        const y1 = y0 + cell;
+        const xLeft = pad + inner + 2;
+        const xRight = size - bevel;
+        const pts = `${xLeft},${y0 + 1} ${xRight},${y0 + bevel * 0.5} ${xRight},${y1 - bevel * 0.5} ${xLeft},${y1 - 1}`;
+        shapes += `<polygon points="${pts}" fill="${fillOf(data.right[i])}" stroke="#111827" stroke-width="2" stroke-linejoin="round" ${attrs("right", i)} />`;
+      }
+
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+          const idx = row * 3 + col;
+          const x = pad + col * cell;
+          const y = pad + row * cell;
+          shapes += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${fillOf(data.top[idx])}" stroke="#111827" stroke-width="2.2" rx="2" ${attrs("top", idx)} />`;
+        }
+      }
+
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="OLL felső mintázat">${shapes}</svg>`;
+      const svg = wrapper.firstElementChild;
+
+      if (interactive && typeof onToggle === "function") {
+        svg.querySelectorAll("[data-part]").forEach((el) => {
+          el.addEventListener("click", () => {
+            onToggle(el.dataset.part, Number(el.dataset.idx));
+          });
+        });
+      }
+
+      return svg;
+    }
+
+    function cellCenter(idx, pad, cell) {
+      const row = Math.floor(idx / 3);
+      const col = idx % 3;
+      return {
+        x: pad + (col + 0.5) * cell,
+        y: pad + (row + 0.5) * cell
+      };
+    }
+
+    function renderPllSvg(
+      data,
+      { size = 128, interactive = false, selectedFrom = null, onCellClick = null } = {}
+    ) {
+      if (!isValidPllPattern(data)) return null;
+
+      const arrows = data.arrows;
+      const pad = size * 0.14;
+      const inner = size - pad * 2;
+      const cell = inner / 3;
+      const markerId = "pll-arrow-" + Math.random().toString(36).slice(2, 8);
+
+      let shapes = "";
+
+      shapes += `
+        <rect
+          x="${pad * 0.35}"
+          y="${pad * 0.35}"
+          width="${size - pad * 0.7}"
+          height="${size - pad * 0.7}"
+          rx="8"
+          fill="#27272a"
+          stroke="#111827"
+          stroke-width="2"
+        />
+      `;
+
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+          const idx = row * 3 + col;
+          const x = pad + col * cell;
+          const y = pad + row * cell;
+          const isSelected = interactive && selectedFrom === idx;
+
+          shapes += `
+            <rect
+              x="${x}"
+              y="${y}"
+              width="${cell}"
+              height="${cell}"
+              rx="3"
+              fill="#facc15"
+              stroke="${isSelected ? "#0284c7" : "#111827"}"
+              stroke-width="${isSelected ? "3.2" : "2"}"
+              ${interactive ? `style="cursor:pointer;" data-pll-cell="${idx}"` : ""}
+            />
+          `;
+        }
+      }
+
+      const shorten = cell * 0.24;
+      arrows.forEach((a) => {
+        const p1 = cellCenter(a.from, pad, cell);
+        const p2 = cellCenter(a.to, pad, cell);
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) return;
+
+        const ux = dx / len;
+        const uy = dy / len;
+        const startTrim = a.bidi ? shorten : shorten * 0.65;
+        const endTrim = shorten;
+
+        const x1 = p1.x + ux * startTrim;
+        const y1 = p1.y + uy * startTrim;
+        const x2 = p2.x - ux * endTrim;
+        const y2 = p2.y - uy * endTrim;
+
+        shapes += `
+          <line
+            x1="${x1.toFixed(1)}"
+            y1="${y1.toFixed(1)}"
+            x2="${x2.toFixed(1)}"
+            y2="${y2.toFixed(1)}"
+            stroke="#111827"
+            stroke-width="${Math.max(2.2, size * 0.018)}"
+            stroke-linecap="round"
+            marker-end="url(#${markerId})"
+            ${a.bidi ? `marker-start="url(#${markerId})"` : ""}
+            pointer-events="none"
+          />
+        `;
+      });
+
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = `
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="PLL nyilas mintázat">
+          <defs>
+            <marker
+              id="${markerId}"
+              viewBox="0 0 10 10"
+              refX="7"
+              refY="5"
+              markerWidth="5.5"
+              markerHeight="5.5"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#111827" />
+            </marker>
+          </defs>
+          ${shapes}
+        </svg>
+      `;
+
+      const svg = wrapper.firstElementChild;
+      if (interactive && typeof onCellClick === "function") {
+        svg.querySelectorAll("[data-pll-cell]").forEach((el) => {
+          el.addEventListener("click", () => {
+            onCellClick(Number(el.dataset.pllCell));
+          });
+        });
+      }
+
+      return svg;
+    }
+
+    function renderPatternForItem(item, size = 120) {
+      if (isF2lStage(item.stage) && isValidF2lPattern(item.f2lPattern)) {
+        return renderF2lSvg(item.f2lPattern, { size, interactive: false });
+      }
+      if (isPllStage(item.stage) && isValidPllPattern(item.pllPattern)) {
+        return renderPllSvg(item.pllPattern, { size, interactive: false });
+      }
+      if (isOllStage(item.stage) && isValidOllPattern(item.ollPattern)) {
+        return renderOllSvg(item.ollPattern, { size, interactive: false });
+      }
+      if (isValidF2lPattern(item.f2lPattern)) {
+        return renderF2lSvg(item.f2lPattern, { size, interactive: false });
+      }
+      if (isValidOllPattern(item.ollPattern)) {
+        return renderOllSvg(item.ollPattern, { size, interactive: false });
+      }
+      if (isValidPllPattern(item.pllPattern)) {
+        return renderPllSvg(item.pllPattern, { size, interactive: false });
+      }
+      return null;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            theme: parsed.theme || "dark",
+            cubeType: parsed.cubeType || "3x3x3",
+            method: parsed.method || "beginner",
+            activeTab: parsed.activeTab || "learn",
+            collapsedStages: parsed.collapsedStages && typeof parsed.collapsedStages === "object"
+              ? parsed.collapsedStages
+              : {},
+            algorithms: Array.isArray(parsed.algorithms) && parsed.algorithms.length
+              ? parsed.algorithms
+              : structuredClone(DEFAULT_ALGORITHMS),
+            solves: Array.isArray(parsed.solves) ? parsed.solves : []
+          };
+        }
+      } catch (e) {
+        console.warn("Hiba a localStorage betöltésekor:", e);
+      }
+      return {
+        theme: "dark",
+        cubeType: "3x3x3",
+        method: "beginner",
+        activeTab: "learn",
+        collapsedStages: {},
+        algorithms: structuredClone(DEFAULT_ALGORITHMS),
+        solves: []
+      };
+    }
+
+    let state = loadState();
+    let activeStageFilter = "ALL";
+    let searchQuery = "";
+    let practiceIndex = 0;
+    let practiceRevealed = false;
+    let currentScramble = "";
+    let customF2lPattern = createDefaultF2l();
+    let selectedF2lColor = "W";
+    let customOllPattern = createEmptyOll();
+    let customPllPattern = createEmptyPll();
+    let pendingPllFrom = null;
+    let editingAlgoId = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+    }
+
+    function getStageCollapseKey(stageKey) {
+      return `${state.cubeType}|${state.method}|${String(stageKey || "").trim().toLowerCase()}`;
+    }
+
+    function isStageCollapsed(stageKey) {
+      const key = getStageCollapseKey(stageKey);
+      return Boolean(state.collapsedStages[key]);
+    }
+
+    function toggleStageCollapsed(stageKey) {
+      const key = getStageCollapseKey(stageKey);
+      state.collapsedStages[key] = !state.collapsedStages[key];
+      saveState();
+      renderLearn();
+    }
+
+    function getStageOrderIndex(stage) {
+      const opts = STAGE_OPTIONS[state.method] || [];
+      const idx = opts.findIndex(o => o.value !== "__OTHER__" && o.value.toLowerCase() === String(stage || "").trim().toLowerCase());
+      return idx === -1 ? opts.length : idx;
+    }
+
+    function getFilteredAlgorithms() {
+      return state.algorithms
+        .filter(a => a.cubeType === state.cubeType && a.method === state.method)
+        .sort((a, b) => getStageOrderIndex(a.stage) - getStageOrderIndex(b.stage));
+    }
+
+    function matchesSearch(item, rawQuery) {
+      const q = String(rawQuery || "").trim().toLowerCase();
+      if (!q) return true;
+
+      const nameMatch = String(item.name || "").toLowerCase().includes(q);
+      const stageMatch = String(item.stage || "").toLowerCase().includes(q);
+      const formattedAlg = formatAlgorithmMoves(item.algorithm).toLowerCase();
+      const compactAlg = formattedAlg.replace(/\s+/g, "");
+      const compactQuery = q.replace(/\s+/g, "");
+
+      return (
+        nameMatch ||
+        stageMatch ||
+        formattedAlg.includes(q) ||
+        (compactQuery.length > 0 && compactAlg.includes(compactQuery))
+      );
+    }
+
+    const customForm = document.getElementById("customForm");
+    const customFormTitle = document.getElementById("customFormTitle");
+    const customStageSelect = document.getElementById("customStageSelect");
+    const customStageOtherRow = document.getElementById("customStageOtherRow");
+    const customStageOtherInput = document.getElementById("customStageOther");
+    const customNameInput = document.getElementById("customName");
+    const customAlgInput = document.getElementById("customAlg");
+    const algPreviewText = document.getElementById("algPreviewText");
+    const saveCustomBtn = document.getElementById("saveCustomBtn");
+    const f2lEditorSection = document.getElementById("f2lEditorSection");
+    const ollEditorSection = document.getElementById("ollEditorSection");
+    const pllEditorSection = document.getElementById("pllEditorSection");
+
+    function populateStageDropdown(selectedValue = null) {
+      const options = STAGE_OPTIONS[state.method] || STAGE_OPTIONS.cfop;
+      customStageSelect.innerHTML = options
+        .map(opt => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</option>`)
+        .join("");
+
+      if (selectedValue) {
+        const match = options.find(opt => opt.value.toLowerCase() === selectedValue.toLowerCase());
+        if (match && match.value !== "__OTHER__") {
+          customStageSelect.value = match.value;
+          customStageOtherInput.value = "";
+        } else {
+          customStageSelect.value = "__OTHER__";
+          customStageOtherInput.value = selectedValue;
+        }
+      } else {
+        customStageSelect.value = options[0].value;
+        customStageOtherInput.value = "";
+      }
+
+      syncEditorModeByStage();
+    }
+
+    function getSelectedStageValue() {
+      if (customStageSelect.value === "__OTHER__") {
+        return customStageOtherInput.value.trim() || "Egyéb";
+      }
+      return customStageSelect.value;
+    }
+
+    function syncEditorModeByStage() {
+      const isOther = customStageSelect.value === "__OTHER__";
+      customStageOtherRow.classList.toggle("hidden", !isOther);
+      customStageOtherInput.required = isOther;
+
+      const stageVal = getSelectedStageValue();
+      const useF2l = isF2lStage(stageVal);
+      const usePll = !useF2l && isPllStage(stageVal);
+      const useOll = !useF2l && !usePll && isOllStage(stageVal);
+
+      f2lEditorSection.classList.toggle("hidden", !useF2l);
+      ollEditorSection.classList.toggle("hidden", !useOll);
+      pllEditorSection.classList.toggle("hidden", !usePll);
+
+      if (useF2l) {
+        renderF2lPalette();
+        renderF2lEditor();
+      } else if (usePll) {
+        renderPllEditor();
+      } else if (useOll) {
+        renderOllEditor();
+      }
+    }
+
+    function updateAlgPreview() {
+      const formatted = formatAlgorithmMoves(customAlgInput.value);
+      algPreviewText.textContent = formatted ? `Előnézet: ${formatted}` : "Előnézet: —";
+    }
+
+    customAlgInput.addEventListener("input", updateAlgPreview);
+    customStageSelect.addEventListener("change", syncEditorModeByStage);
+    customStageOtherInput.addEventListener("input", syncEditorModeByStage);
+
+    function openFormForCreate() {
+      editingAlgoId = null;
+      customFormTitle.textContent = "Új saját algoritmus";
+      saveCustomBtn.textContent = "Mentés";
+      customForm.reset();
+      customF2lPattern = createDefaultF2l();
+      selectedF2lColor = "W";
+      customOllPattern = createEmptyOll();
+      customPllPattern = createEmptyPll();
+      pendingPllFrom = null;
+      const defaultStage = activeStageFilter !== "ALL"
+        ? activeStageFilter
+        : (state.method === "cfop" ? "F2L" : "1. lépés");
+      populateStageDropdown(defaultStage);
+      updateAlgPreview();
+      customForm.classList.remove("hidden");
+      customNameInput.focus();
+    }
+
+    function openFormForEdit(item) {
+      editingAlgoId = item.id;
+      customFormTitle.textContent = "Algoritmus módosítása";
+      saveCustomBtn.textContent = "Módosítás mentése";
+      customNameInput.value = item.name || "";
+      customAlgInput.value = item.algorithm || "";
+      customF2lPattern = isValidF2lPattern(item.f2lPattern)
+        ? structuredClone(item.f2lPattern)
+        : createDefaultF2l();
+      customOllPattern = isValidOllPattern(item.ollPattern)
+        ? structuredClone(item.ollPattern)
+        : createEmptyOll();
+      customPllPattern = isValidPllPattern(item.pllPattern)
+        ? structuredClone(item.pllPattern)
+        : createEmptyPll();
+      pendingPllFrom = null;
+      populateStageDropdown(item.stage || "");
+      updateAlgPreview();
+      customForm.classList.remove("hidden");
+      customForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function closeForm() {
+      editingAlgoId = null;
+      pendingPllFrom = null;
+      customForm.reset();
+      customF2lPattern = createDefaultF2l();
+      customOllPattern = createEmptyOll();
+      customPllPattern = createEmptyPll();
+      updateAlgPreview();
+      customForm.classList.add("hidden");
+    }
+
+    function buildAlgoCardElement(item) {
+      const displayAlg = formatAlgorithmMoves(item.algorithm);
+      const card = document.createElement("div");
+      card.className = "card algo-item";
+
+      const meta = document.createElement("div");
+      meta.className = "algo-meta";
+      meta.innerHTML = `
+        <div>
+          <span class="badge">${escapeHtml(item.stage)}</span>
+          ${item.isCustom ? `<span class="badge">Saját</span>` : ""}
+          <span class="badge ${item.learned ? "learned" : ""}">${item.learned ? "Megtanulva" : "Tanulandó"}</span>
+        </div>
+        <h3 style="margin:0.35rem 0 0;">${escapeHtml(item.name)}</h3>
+        <div class="alg-code">${escapeHtml(displayAlg)}</div>
+      `;
+      card.appendChild(meta);
+
+      const svg = renderPatternForItem(item, 124);
+      if (svg) card.appendChild(svg);
+
+      const actions = document.createElement("div");
+      actions.className = "algo-actions";
+
+      const label = document.createElement("label");
+      label.style.cssText = "display:flex; align-items:center; gap:0.4rem; cursor:pointer;";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = Boolean(item.learned);
+      cb.addEventListener("change", () => {
+        item.learned = cb.checked;
+        saveState();
+        renderLearn();
+        renderPractice();
+      });
+      const span = document.createElement("span");
+      span.textContent = "Megtanultam";
+      label.append(cb, span);
+
+      const btnRow = document.createElement("div");
+      btnRow.className = "btn-row";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.textContent = "Módosítás";
+      editBtn.addEventListener("click", () => openFormForEdit(item));
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "danger";
+      delBtn.textContent = "Törlés";
+      delBtn.addEventListener("click", () => {
+        if (confirm(`Biztosan törlöd ezt az algoritmust: „${item.name}”?`)) {
+          state.algorithms = state.algorithms.filter(a => a.id !== item.id);
+          if (editingAlgoId === item.id) closeForm();
+          saveState();
+          renderLearn();
+          renderPractice();
+        }
+      });
+
+      btnRow.append(editBtn, delBtn);
+      actions.append(label, btnRow);
+      card.appendChild(actions);
+
+      return card;
+    }
+
+    function renderStageFilterBar(allItems) {
+      const bar = document.getElementById("stageFilterBar");
+      const predefined = (STAGE_OPTIONS[state.method] || [])
+        .filter(o => o.value !== "__OTHER__")
+        .map(o => o.value);
+
+      const extraStages = [];
+      allItems.forEach(item => {
+        const st = String(item.stage || "").trim();
+        if (st && !predefined.some(p => p.toLowerCase() === st.toLowerCase()) &&
+            !extraStages.some(e => e.toLowerCase() === st.toLowerCase())) {
+          extraStages.push(st);
+        }
+      });
+
+      const stages = [...predefined, ...extraStages];
+
+      if (activeStageFilter !== "ALL" && !stages.some(s => s.toLowerCase() === activeStageFilter.toLowerCase())) {
+        activeStageFilter = "ALL";
+      }
+
+      const buttons = [
+        { key: "ALL", label: `Összes (${allItems.length})` },
+        ...stages.map(st => {
+          const count = allItems.filter(a => String(a.stage || "").trim().toLowerCase() === st.toLowerCase()).length;
+          return { key: st, label: `${st} (${count})` };
+        })
+      ];
+
+      bar.innerHTML = buttons.map(b => `
+        <button
+          type="button"
+          class="stage-filter-btn ${activeStageFilter.toLowerCase() === b.key.toLowerCase() ? "active" : ""}"
+          data-stage-filter="${escapeHtml(b.key)}"
+        >${escapeHtml(b.label)}</button>
+      `).join("");
+
+      bar.querySelectorAll("[data-stage-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeStageFilter = btn.dataset.stageFilter;
+          renderLearn();
+        });
+      });
+    }
+
+    function getStageSectionTitle(stageKey) {
+      const opts = STAGE_OPTIONS[state.method] || [];
+      const found = opts.find(o => o.value !== "__OTHER__" && o.value.toLowerCase() === stageKey.toLowerCase());
+      return found ? found.label : stageKey;
+    }
+
+    function renderLearn() {
+      const container = document.getElementById("learnList");
+      const allItems = getFilteredAlgorithms();
+      renderStageFilterBar(allItems);
+
+      container.innerHTML = "";
+
+      if (!allItems.length) {
+        container.innerHTML = `<div class="card"><p class="muted">Nincs még algoritmus ehhez a kockához és módhoz.</p></div>`;
+        return;
+      }
+
+      const hasSearch = searchQuery.trim().length > 0;
+      const visibleItems = allItems.filter(a => {
+        const stageOk = activeStageFilter === "ALL" ||
+          String(a.stage || "").trim().toLowerCase() === activeStageFilter.toLowerCase();
+        return stageOk && matchesSearch(a, searchQuery);
+      });
+
+      if (!visibleItems.length) {
+        container.innerHTML = `<div class="card"><p class="muted">Nincs találat a jelenlegi szűrőkre / keresésre.</p></div>`;
+        return;
+      }
+
+      const groups = new Map();
+      visibleItems.forEach(item => {
+        const key = String(item.stage || "Egyéb").trim();
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      });
+
+      groups.forEach((groupItems, stageKey) => {
+        const section = document.createElement("div");
+        section.className = "stage-group";
+
+        const collapsed = hasSearch ? false : isStageCollapsed(stageKey);
+        const learnedCount = groupItems.filter(i => i.learned).length;
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "stage-group-toggle";
+        toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+        toggleBtn.innerHTML = `
+          <span class="stage-group-left">
+            <span class="stage-chevron ${collapsed ? "collapsed" : ""}">▼</span>
+            <span class="stage-group-title">${escapeHtml(getStageSectionTitle(stageKey))}</span>
+          </span>
+          <span class="muted">Megtanulva: ${learnedCount} / ${groupItems.length}</span>
+        `;
+        toggleBtn.addEventListener("click", () => {
+          if (hasSearch) return;
+          toggleStageCollapsed(stageKey);
+        });
+        section.appendChild(toggleBtn);
+
+        const body = document.createElement("div");
+        if (collapsed) {
+          body.classList.add("hidden");
+        }
+        groupItems.forEach(item => {
+          body.appendChild(buildAlgoCardElement(item));
+        });
+        section.appendChild(body);
+
+        container.appendChild(section);
+      });
+    }
+
+    function renderPractice() {
+      const area = document.getElementById("practiceCardArea");
+      const onlyLearned = document.getElementById("onlyLearnedToggle").checked;
+      let pool = getFilteredAlgorithms();
+      if (onlyLearned) {
+        pool = pool.filter(a => a.learned);
+      }
+
+      area.innerHTML = "";
+
+      if (!pool.length) {
+        area.innerHTML = `<p class="muted">A jelenlegi szűrővel nincs gyakorolható algoritmus. Jelölj be „Megtanultam” állapotot a Tanulás fülön, vagy kapcsold ki a szűrőt.</p>`;
+        return;
+      }
+
+      if (practiceIndex >= pool.length) practiceIndex = 0;
+      const current = pool[practiceIndex];
+      const displayAlg = formatAlgorithmMoves(current.algorithm);
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.cssText = "background:var(--bg); text-align:center;";
+
+      card.innerHTML = `
+        <div class="muted">${escapeHtml(current.stage)} • ${practiceIndex + 1} / ${pool.length}</div>
+        <h3 style="margin:0.4rem 0;">${escapeHtml(current.name)}</h3>
+      `;
+
+      const svg = renderPatternForItem(current, 152);
+      if (svg) {
+        const svgWrap = document.createElement("div");
+        svgWrap.style.margin = "0.75rem 0";
+        svgWrap.appendChild(svg);
+        card.appendChild(svgWrap);
+      }
+
+      const algWrap = document.createElement("div");
+      if (practiceRevealed) {
+        algWrap.innerHTML = `<div class="alg-code" style="font-size:1.15rem;">${escapeHtml(displayAlg)}</div>`;
+      } else {
+        algWrap.innerHTML = `<p class="muted">Kattints a „Megoldás mutatása” gombra az algoritmus felfedéséhez.</p>`;
+      }
+      card.appendChild(algWrap);
+
+      const actions = document.createElement("div");
+      actions.className = "center-actions";
+      actions.style.marginTop = "1rem";
+
+      const revealBtn = document.createElement("button");
+      revealBtn.type = "button";
+      revealBtn.className = "primary";
+      revealBtn.textContent = practiceRevealed ? "Elrejtés" : "Megoldás mutatása";
+      revealBtn.addEventListener("click", () => {
+        practiceRevealed = !practiceRevealed;
+        renderPractice();
+      });
+
+      const nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.textContent = "Következő";
+      nextBtn.addEventListener("click", () => {
+        practiceRevealed = false;
+        practiceIndex = (practiceIndex + 1) % pool.length;
+        renderPractice();
+      });
+
+      actions.append(revealBtn, nextBtn);
+      card.appendChild(actions);
+      area.appendChild(card);
+    }
+
+    function renderF2lPalette() {
+      const pal = document.getElementById("f2lPalette");
+      pal.innerHTML = F2L_COLORS.map(c => `
+        <button type="button" class="f2l-color-btn ${selectedF2lColor === c.code ? "active" : ""}" data-f2l-color="${c.code}">
+          <span style="display:inline-block; width:14px; height:14px; border-radius:3px; background:${c.hex}; border:1px solid #111827;"></span>
+          <span>${c.label}</span>
+        </button>
+      `).join("");
+
+      pal.querySelectorAll("[data-f2l-color]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedF2lColor = btn.dataset.f2lColor;
+          renderF2lPalette();
+        });
+      });
+    }
+
+    function renderF2lEditor() {
+      const host = document.getElementById("f2lEditorContainer");
+      const svg = renderF2lSvg(customF2lPattern, {
+        size: 184,
+        interactive: true,
+        onStickerClick(face, idx) {
+          customF2lPattern[face][idx] = selectedF2lColor;
+          renderF2lEditor();
+        }
+      });
+      if (svg) host.replaceChildren(svg);
+    }
+
+    function renderOllEditor() {
+      const host = document.getElementById("ollEditorContainer");
+      const svg = renderOllSvg(customOllPattern, {
+        size: 164,
+        interactive: true,
+        onToggle(part, idx) {
+          customOllPattern[part][idx] = customOllPattern[part][idx] ? 0 : 1;
+          renderOllEditor();
+        }
+      });
+      if (svg) host.replaceChildren(svg);
+    }
+
+    function addOrTogglePllArrow(from, to) {
+      if (from === to) return;
+
+      const reverse = customPllPattern.arrows.find((a) => a.from === to && a.to === from);
+      if (reverse) {
+        reverse.bidi = !reverse.bidi;
+        return;
+      }
+
+      const exists = customPllPattern.arrows.some((a) => a.from === from && a.to === to);
+      if (!exists) {
+        customPllPattern.arrows.push({ from, to, bidi: false });
+      }
+    }
+
+    function renderPllEditor() {
+      const host = document.getElementById("pllEditorContainer");
+      const statusEl = document.getElementById("pllEditorStatus");
+
+      statusEl.textContent =
+        pendingPllFrom === null
+          ? "Kattints a kezdő mezőre..."
+          : `Kezdőpont: #${pendingPllFrom + 1} — most kattints a cél mezőre.`;
+
+      const svg = renderPllSvg(customPllPattern, {
+        size: 168,
+        interactive: true,
+        selectedFrom: pendingPllFrom,
+        onCellClick(idx) {
+          if (pendingPllFrom === null) {
+            pendingPllFrom = idx;
+          } else if (pendingPllFrom === idx) {
+            pendingPllFrom = null;
+          } else {
+            addOrTogglePllArrow(pendingPllFrom, idx);
+            pendingPllFrom = null;
+          }
+          renderPllEditor();
+        }
+      });
+      if (svg) host.replaceChildren(svg);
+    }
+
+    function generateScramble(cubeType) {
+      const faces = cubeType === "2x2x2"
+        ? ["U", "R", "F"]
+        : ["U", "D", "L", "R", "F", "B"];
+      const mods = ["", "'", "2"];
+      const len = cubeType === "2x2x2" ? 9 : 20;
+      const moves = [];
+      let lastFace = "";
+
+      while (moves.length < len) {
+        const face = faces[Math.floor(Math.random() * faces.length)];
+        if (face === lastFace) continue;
+        lastFace = face;
+        const mod = mods[Math.floor(Math.random() * mods.length)];
+        moves.push(face + mod);
+      }
+      return moves.join(" ");
+    }
+
+    function refreshScramble() {
+      currentScramble = generateScramble(state.cubeType);
+      document.getElementById("scrambleText").textContent = currentScramble;
+    }
+
+    // Stopper
+    let running = false;
+    let startTime = 0;
+    let elapsedMs = 0;
+    let rafId = null;
+
+    function formatTime(ms) {
+      return (ms / 1000).toFixed(2).padStart(5, "0");
+    }
+
+    function updateTimerText() {
+      document.getElementById("timerDisplay").textContent = formatTime(elapsedMs);
+    }
+
+    function tick() {
+      if (!running) return;
+      elapsedMs = performance.now() - startTime;
+      updateTimerText();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function toggleTimer() {
+      if (!running) {
+        running = true;
+        startTime = performance.now() - elapsedMs;
+        rafId = requestAnimationFrame(tick);
+      } else {
+        running = false;
+        cancelAnimationFrame(rafId);
+        const finalMs = Math.round(elapsedMs);
+        if (finalMs > 0) {
+          state.solves.unshift({
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+            timestamp: new Date().toISOString(),
+            cubeType: state.cubeType,
+            timeMs: finalMs,
+            scramble: currentScramble
+          });
+          saveState();
+          renderHistory();
+          refreshScramble();
+        }
+      }
+    }
+
+    function resetTimer() {
+      running = false;
+      cancelAnimationFrame(rafId);
+      elapsedMs = 0;
+      updateTimerText();
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById("historyBody");
+      if (!state.solves.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="muted">Még nincs rögzített kirakási idő.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.solves.map(s => `
+        <tr>
+          <td>${new Date(s.timestamp).toLocaleString("hu-HU")}</td>
+          <td>${escapeHtml(s.cubeType)}</td>
+          <td><strong>${formatTime(s.timeMs)}s</strong></td>
+          <td style="font-family:monospace; font-size:0.82rem;">${escapeHtml(s.scramble)}</td>
+          <td><button type="button" class="danger" data-del-solve="${s.id}">×</button></td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-del-solve]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.solves = state.solves.filter(x => x.id !== btn.dataset.delSolve);
+          saveState();
+          renderHistory();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function switchTab(tabName) {
+      if (tabName !== "learn") {
+        closeForm();
+      }
+      state.activeTab = tabName;
+      saveState();
+      document.querySelectorAll("nav.tabs button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll("main > section").forEach(sec => {
+        sec.classList.toggle("hidden", sec.id !== `tab-${tabName}`);
+      });
+    }
+
+    document.querySelectorAll("nav.tabs button").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    const algoSearchInput = document.getElementById("algoSearchInput");
+    algoSearchInput.addEventListener("input", e => {
+      searchQuery = e.target.value;
+      renderLearn();
+    });
+
+    document.getElementById("clearSearchBtn").addEventListener("click", () => {
+      searchQuery = "";
+      algoSearchInput.value = "";
+      renderLearn();
+      algoSearchInput.focus();
+    });
+
+    document.getElementById("cubeSelect").addEventListener("change", e => {
+      state.cubeType = e.target.value;
+      activeStageFilter = "ALL";
+      saveState();
+      refreshScramble();
+      renderLearn();
+      renderPractice();
+    });
+
+    document.getElementById("methodSelect").addEventListener("change", e => {
+      state.method = e.target.value;
+      activeStageFilter = "ALL";
+      saveState();
+      if (!customForm.classList.contains("hidden") && editingAlgoId === null) {
+        populateStageDropdown(state.method === "cfop" ? "F2L" : "1. lépés");
+      }
+      renderLearn();
+      renderPractice();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      saveState();
+    });
+
+    document.getElementById("onlyLearnedToggle").addEventListener("change", renderPractice);
+    document.getElementById("newScrambleBtn").addEventListener("click", refreshScramble);
+    document.getElementById("timerToggleBtn").addEventListener("click", toggleTimer);
+    document.getElementById("timerResetBtn").addEventListener("click", resetTimer);
+
+    document.addEventListener("keydown", e => {
+      if (state.activeTab === "solve" && e.code === "Space" && document.activeElement.tagName !== "BUTTON") {
+        e.preventDefault();
+        toggleTimer();
+      }
+    });
+
+    document.getElementById("toggleCustomFormBtn").addEventListener("click", () => {
+      if (!customForm.classList.contains("hidden") && editingAlgoId === null) {
+        closeForm();
+      } else {
+        openFormForCreate();
+      }
+    });
+
+    document.getElementById("resetF2lBtn").addEventListener("click", () => {
+      customF2lPattern = createDefaultF2l();
+      renderF2lEditor();
+    });
+
+    document.getElementById("resetOllBtn").addEventListener("click", () => {
+      customOllPattern = createEmptyOll();
+      renderOllEditor();
+    });
+
+    document.getElementById("undoPllArrowBtn").addEventListener("click", () => {
+      customPllPattern.arrows.pop();
+      pendingPllFrom = null;
+      renderPllEditor();
+    });
+
+    document.getElementById("clearPllArrowsBtn").addEventListener("click", () => {
+      customPllPattern = createEmptyPll();
+      pendingPllFrom = null;
+      renderPllEditor();
+    });
+
+    document.getElementById("cancelCustomBtn").addEventListener("click", closeForm);
+
+    customForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const formattedAlg = formatAlgorithmMoves(customAlgInput.value);
+      const stageVal = getSelectedStageValue();
+      const nameVal = customNameInput.value.trim();
+      const useF2l = isF2lStage(stageVal);
+      const usePll = !useF2l && isPllStage(stageVal);
+      const useOll = !useF2l && !usePll && isOllStage(stageVal);
+
+      if (editingAlgoId) {
+        const existing = state.algorithms.find(a => a.id === editingAlgoId);
+        if (existing) {
+          existing.stage = stageVal;
+          existing.name = nameVal;
+          existing.algorithm = formattedAlg;
+          existing.f2lPattern = useF2l ? structuredClone(customF2lPattern) : null;
+          existing.ollPattern = useOll ? structuredClone(customOllPattern) : null;
+          existing.pllPattern = usePll ? structuredClone(customPllPattern) : null;
+        }
+      } else {
+        state.algorithms.unshift({
+          id: "custom-" + Date.now(),
+          cubeType: state.cubeType,
+          method: state.method,
+          stage: stageVal,
+          name: nameVal,
+          algorithm: formattedAlg,
+          learned: false,
+          isCustom: true,
+          f2lPattern: useF2l ? structuredClone(customF2lPattern) : null,
+          ollPattern: useOll ? structuredClone(customOllPattern) : null,
+          pllPattern: usePll ? structuredClone(customPllPattern) : null
+        });
+      }
+
+      saveState();
+      closeForm();
+      renderLearn();
+      renderPractice();
+    });
+
+    // JSON export / import
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        version: 10,
+        algorithms: state.algorithms,
+        solves: state.solves
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rubik-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importFileInput = document.getElementById("importFileInput");
+    document.getElementById("importJsonBtn").addEventListener("click", () => importFileInput.click());
+    importFileInput.addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.algorithms)) state.algorithms = data.algorithms;
+          if (Array.isArray(data.solves)) state.solves = data.solves;
+          saveState();
+          renderLearn();
+          renderPractice();
+          renderHistory();
+          alert("Sikeres JSON importálás!");
+        } catch {
+          alert("Érvénytelen JSON fájl.");
+        }
+      };
+      reader.readAsText(file);
+      importFileInput.value = "";
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      if (confirm("Biztosan törlöd az összes rögzített kirakási időt?")) {
+        state.solves = [];
+        saveState();
+        renderHistory();
+      }
+    });
+
+    // Indítás
+    applyTheme();
+    document.getElementById("cubeSelect").value = state.cubeType;
+    document.getElementById("methodSelect").value = state.method;
+    switchTab(state.activeTab);
+    refreshScramble();
+    renderLearn();
+    renderPractice();
+    renderHistory();
+	if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("Service Worker regisztráció sikertelen:", err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
