@@ -780,190 +780,137 @@
     function isValidPllPattern(p) {
       return p && Array.isArray(p.arrows);
     }
+function renderF2lSvg(data, { size = 132, interactive = false, onStickerClick = null } = {}) {
+  if (!isValidF2lPattern(data)) return null;
 
-    function renderF2lSvg(data, { size = 132, interactive = false, onStickerClick = null } = {}) {
-      if (!isValidF2lPattern(data)) return null;
+  const origin = { x: 108, y: 18 };
+  const vecU = { x: 28, y: 8 };
+  const vecV = { x: -24, y: 16 };
+  const vecW = { x: 0, y: 32 };
 
-      const origin = { x: 108, y: 14 };
-      const vecU = { x: 30, y: 8 };
-      const vecV = { x: -24, y: 17 };
-      const vecW = { x: 0, y: 34 };
+  const project = (u, v, w) => ({
+    x: origin.x + u * vecU.x + v * vecV.x + w * vecW.x,
+    y: origin.y + u * vecU.y + v * vecV.y + w * vecW.y
+  });
 
-      function project(u, v, w) {
-        return {
-          x: origin.x + u * vecU.x + v * vecV.x + w * vecW.x,
-          y: origin.y + u * vecU.y + v * vecV.y + w * vecW.y
-        };
+  const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  const polyStr = (pts) => pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+  function insetQuad(p00, p10, p11, p01, padRatio = 0.1) {
+    const center = {
+      x: (p00.x + p10.x + p11.x + p01.x) / 4,
+      y: (p00.y + p10.y + p11.y + p01.y) / 4
+    };
+    const shrink = (p) => lerp(center, p, 1 - padRatio);
+    return polyStr([shrink(p00), shrink(p10), shrink(p11), shrink(p01)]);
+  }
+
+  const u00 = project(0, 0, 0), u30 = project(3, 0, 0), u33 = project(3, 3, 0), u03 = project(0, 3, 0);
+  const f03 = project(0, 3, 3), f33 = project(3, 3, 3), r30 = project(3, 0, 3);
+
+  let shapes = `
+    <polygon points="${polyStr([u00, u30, u33, u03])}" fill="#1f2937" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" />
+    <polygon points="${polyStr([u03, u33, f33, f03])}" fill="#1f2937" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" />
+    <polygon points="${polyStr([u33, u30, r30, f33])}" fill="#1f2937" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" />
+  `;
+
+  const stickerAttrs = (face, idx) =>
+    interactive ? `style="cursor:pointer;" data-f2l-face="${face}" data-f2l-idx="${idx}"` : "";
+
+  const drawFace = (face, getQuad) => {
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const idx = row * 3 + col;
+        const code = data[face][idx];
+        const fill = F2L_COLOR_MAP[code] || "#9ca3af";
+        const isHighlighted = code !== "X";
+        const [a, b, c, d] = getQuad(row, col);
+        shapes += `
+          <polygon
+            points="${insetQuad(a, b, c, d, 0.1)}"
+            fill="${fill}"
+            stroke="${isHighlighted ? "#0f172a" : "#4b5563"}"
+            stroke-width="${isHighlighted ? "1.8" : "1"}"
+            stroke-linejoin="round"
+            ${stickerAttrs(face, idx)}
+          />
+        `;
       }
-
-      function insetQuad(p00, p10, p11, p01, t = 0.08) {
-        const lerp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
-        const top0 = lerp(p00, p10, t);
-        const top1 = lerp(p00, p10, 1 - t);
-        const bot0 = lerp(p01, p11, t);
-        const bot1 = lerp(p01, p11, 1 - t);
-
-        const q00 = lerp(top0, bot0, t);
-        const q10 = lerp(top1, bot1, t);
-        const q11 = lerp(top1, bot1, 1 - t);
-        const q01 = lerp(top0, bot0, 1 - t);
-
-        return `${q00.x.toFixed(1)},${q00.y.toFixed(1)} ${q10.x.toFixed(1)},${q10.y.toFixed(1)} ${q11.x.toFixed(1)},${q11.y.toFixed(1)} ${q01.x.toFixed(1)},${q01.y.toFixed(1)}`;
-      }
-
-      const polyStr = (pts) => pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-      const u00 = project(0, 0, 0), u30 = project(3, 0, 0), u33 = project(3, 3, 0), u03 = project(0, 3, 0);
-      const f03 = project(0, 3, 3), f33 = project(3, 3, 3), r30 = project(3, 0, 3);
-
-      let shapes = "";
-      shapes += `<polygon points="${polyStr([u00, u30, u33, u03])}" fill="#ffffff" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" />`;
-      shapes += `<polygon points="${polyStr([u03, u33, f33, f03])}" fill="#ffffff" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" />`;
-      shapes += `<polygon points="${polyStr([u33, u30, r30, f33])}" fill="#ffffff" stroke="#374151" stroke-width="1.6" stroke-linejoin="round" />`;
-
-      const stickerAttrs = (face, idx) =>
-        interactive
-          ? `style="cursor:pointer;" data-f2l-face="${face}" data-f2l-idx="${idx}"`
-          : "";
-
-      for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 3; col++) {
-          const idx = row * 3 + col;
-          const pts = insetQuad(
-            project(col, row, 0),
-            project(col + 1, row, 0),
-            project(col + 1, row + 1, 0),
-            project(col, row + 1, 0)
-          );
-          const fill = F2L_COLOR_MAP[data.U[idx]] || "#9ca3af";
-          shapes += `<polygon points="${pts}" fill="${fill}" stroke="#374151" stroke-width="1.2" stroke-linejoin="round" ${stickerAttrs("U", idx)} />`;
-        }
-      }
-
-      for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 3; col++) {
-          const idx = row * 3 + col;
-          const pts = insetQuad(
-            project(col, 3, row),
-            project(col + 1, 3, row),
-            project(col + 1, 3, row + 1),
-            project(col, 3, row + 1)
-          );
-          const fill = F2L_COLOR_MAP[data.F[idx]] || "#9ca3af";
-          shapes += `<polygon points="${pts}" fill="${fill}" stroke="#374151" stroke-width="1.2" stroke-linejoin="round" ${stickerAttrs("F", idx)} />`;
-        }
-      }
-
-      for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 3; col++) {
-          const idx = row * 3 + col;
-          const v0 = 3 - col;
-          const v1 = 3 - (col + 1);
-          const pts = insetQuad(
-            project(3, v0, row),
-            project(3, v1, row),
-            project(3, v1, row + 1),
-            project(3, v0, row + 1)
-          );
-          const fill = F2L_COLOR_MAP[data.R[idx]] || "#9ca3af";
-          shapes += `<polygon points="${pts}" fill="${fill}" stroke="#374151" stroke-width="1.2" stroke-linejoin="round" ${stickerAttrs("R", idx)} />`;
-        }
-      }
-
-      const wrapper = document.createElement("div");
-      wrapper.innerHTML = `
-        <svg width="${size}" height="${size}" viewBox="0 0 215 200" role="img" aria-label="F2L 3D mintázat">
-          ${shapes}
-        </svg>
-      `;
-      const svg = wrapper.firstElementChild;
-
-      if (interactive && typeof onStickerClick === "function") {
-        svg.querySelectorAll("[data-f2l-face]").forEach(el => {
-          el.addEventListener("click", () => {
-            onStickerClick(el.dataset.f2lFace, Number(el.dataset.f2lIdx));
-          });
-        });
-      }
-
-      return svg;
     }
+  };
 
-    function renderOllSvg(data, { size = 120, interactive = false, onToggle = null } = {}) {
-      if (!isValidOllPattern(data)) return null;
+  drawFace("U", (r, c) => [project(c, r, 0), project(c + 1, r, 0), project(c + 1, r + 1, 0), project(c, r + 1, 0)]);
+  drawFace("F", (r, c) => [project(c, 3, r), project(c + 1, 3, r), project(c + 1, 3, r + 1), project(c, 3, r + 1)]);
+  drawFace("R", (r, c) => {
+    const v0 = 3 - c;
+    const v1 = 3 - (c + 1);
+    return [project(3, v0, r), project(3, v1, r), project(3, v1, r + 1), project(3, v0, r + 1)];
+  });
 
-      const pad = size * 0.16;
-      const inner = size - pad * 2;
-      const cell = inner / 3;
-      const bevel = pad * 0.25;
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 220 205" preserveAspectRatio="xMidYMid meet" role="img" aria-label="F2L 3D mintázat">${shapes}</svg>`;
+  const svg = wrapper.firstElementChild;
 
-      const fillOf = (v) => (v ? "#facc15" : "#3f3f46");
-      const attrs = (part, idx) =>
-        interactive
-          ? `style="cursor:pointer;" data-part="${part}" data-idx="${idx}"`
-          : "";
+  if (interactive && typeof onStickerClick === "function") {
+    svg.querySelectorAll("[data-f2l-face]").forEach(el =>
+      el.addEventListener("click", () => onStickerClick(el.dataset.f2lFace, Number(el.dataset.f2lIdx)))
+    );
+  }
+  return svg;
+}
 
-      let shapes = "";
+function renderOllSvg(data, { size = 120, interactive = false, onToggle = null } = {}) {
+  if (!isValidOllPattern(data)) return null;
 
-      for (let i = 0; i < 3; i++) {
-        const x0 = pad + i * cell;
-        const x1 = x0 + cell;
-        const yTop = bevel;
-        const yBot = pad - 2;
-        const pts = `${x0 + bevel * 0.5},${yTop} ${x1 - bevel * 0.5},${yTop} ${x1 - 1},${yBot} ${x0 + 1},${yBot}`;
-        shapes += `<polygon points="${pts}" fill="${fillOf(data.up[i])}" stroke="#111827" stroke-width="2" stroke-linejoin="round" ${attrs("up", i)} />`;
-      }
+  const vb = 120;
+  const gap = 2.5;
+  const edgeDepth = 13;
+  const innerStart = edgeDepth + gap + 4;
+  const innerSize = vb - innerStart * 2;
+  const cell = innerSize / 3;
 
-      for (let i = 0; i < 3; i++) {
-        const x0 = pad + i * cell;
-        const x1 = x0 + cell;
-        const yTop = pad + inner + 2;
-        const yBot = size - bevel;
-        const pts = `${x0 + 1},${yTop} ${x1 - 1},${yTop} ${x1 - bevel * 0.5},${yBot} ${x0 + bevel * 0.5},${yBot}`;
-        shapes += `<polygon points="${pts}" fill="${fillOf(data.down[i])}" stroke="#111827" stroke-width="2" stroke-linejoin="round" ${attrs("down", i)} />`;
-      }
+  const fillOf = (v) => (v ? "#facc15" : "#3f3f46");
+  const attrs = (part, idx) =>
+    interactive ? `style="cursor:pointer;" data-part="${part}" data-idx="${idx}"` : "";
 
-      for (let i = 0; i < 3; i++) {
-        const y0 = pad + i * cell;
-        const y1 = y0 + cell;
-        const xLeft = bevel;
-        const xRight = pad - 2;
-        const pts = `${xLeft},${y0 + bevel * 0.5} ${xRight},${y0 + 1} ${xRight},${y1 - 1} ${xLeft},${y1 - bevel * 0.5}`;
-        shapes += `<polygon points="${pts}" fill="${fillOf(data.left[i])}" stroke="#111827" stroke-width="2" stroke-linejoin="round" ${attrs("left", i)} />`;
-      }
+  let shapes = "";
 
-      for (let i = 0; i < 3; i++) {
-        const y0 = pad + i * cell;
-        const y1 = y0 + cell;
-        const xLeft = pad + inner + 2;
-        const xRight = size - bevel;
-        const pts = `${xLeft},${y0 + 1} ${xRight},${y0 + bevel * 0.5} ${xRight},${y1 - bevel * 0.5} ${xLeft},${y1 - 1}`;
-        shapes += `<polygon points="${pts}" fill="${fillOf(data.right[i])}" stroke="#111827" stroke-width="2" stroke-linejoin="round" ${attrs("right", i)} />`;
-      }
+  for (let i = 0; i < 3; i++) {
+    const x0 = innerStart + i * cell + 1;
+    const x1 = innerStart + (i + 1) * cell - 1;
+    const y0 = innerStart + i * cell + 1;
+    const y1 = innerStart + (i + 1) * cell - 1;
 
-      for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 3; col++) {
-          const idx = row * 3 + col;
-          const x = pad + col * cell;
-          const y = pad + row * cell;
-          shapes += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${fillOf(data.top[idx])}" stroke="#111827" stroke-width="2.2" rx="2" ${attrs("top", idx)} />`;
-        }
-      }
+    // Felső (U / hátsó) él
+    shapes += `<polygon points="${x0 + 2},3 ${x1 - 2},3 ${x1},${edgeDepth} ${x0},${edgeDepth}" fill="${fillOf(data.up[i])}" stroke="#111827" stroke-width="1.8" stroke-linejoin="round" ${attrs("up", i)} />`;
+    // Alsó (D / első) él
+    shapes += `<polygon points="${x0},${vb - edgeDepth} ${x1},${vb - edgeDepth} ${x1 - 2},${vb - 3} ${x0 + 2},${vb - 3}" fill="${fillOf(data.down[i])}" stroke="#111827" stroke-width="1.8" stroke-linejoin="round" ${attrs("down", i)} />`;
+    // Bal (L) él
+    shapes += `<polygon points="3,${y0 + 2} ${edgeDepth},${y0} ${edgeDepth},${y1} 3,${y1 - 2}" fill="${fillOf(data.left[i])}" stroke="#111827" stroke-width="1.8" stroke-linejoin="round" ${attrs("left", i)} />`;
+    // Jobb (R) él
+    shapes += `<polygon points="${vb - edgeDepth},${y0} ${vb - 3},${y0 + 2} ${vb - 3},${y1 - 2} ${vb - edgeDepth},${y1}" fill="${fillOf(data.right[i])}" stroke="#111827" stroke-width="1.8" stroke-linejoin="round" ${attrs("right", i)} />`;
+  }
 
-      const wrapper = document.createElement("div");
-      wrapper.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="OLL felső mintázat">${shapes}</svg>`;
-      const svg = wrapper.firstElementChild;
-
-      if (interactive && typeof onToggle === "function") {
-        svg.querySelectorAll("[data-part]").forEach((el) => {
-          el.addEventListener("click", () => {
-            onToggle(el.dataset.part, Number(el.dataset.idx));
-          });
-        });
-      }
-
-      return svg;
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 3; col++) {
+      const idx = row * 3 + col;
+      const x = innerStart + col * cell + 1;
+      const y = innerStart + row * cell + 1;
+      shapes += `<rect x="${x}" y="${y}" width="${cell - 2}" height="${cell - 2}" rx="2.5" fill="${fillOf(data.top[idx])}" stroke="#111827" stroke-width="1.8" ${attrs("top", idx)} />`;
     }
+  }
 
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${vb} ${vb}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="OLL felső mintázat">${shapes}</svg>`;
+  const svg = wrapper.firstElementChild;
+
+  if (interactive && typeof onToggle === "function") {
+    svg.querySelectorAll("[data-part]").forEach(el =>
+      el.addEventListener("click", () => onToggle(el.dataset.part, Number(el.dataset.idx)))
+    );
+  }
+  return svg;
+}
     function cellCenter(idx, pad, cell) {
       const row = Math.floor(idx / 3);
       const col = idx % 3;
