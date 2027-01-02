@@ -575,16 +575,16 @@
       return {
         U: [
           "X", "X", "X",
-          "X", "Y", "R",
-          "X", "X", "R"
+          "X", "Y", "X",
+          "X", "X", "X"
         ],
         F: [
-          "X", "X", "W",
+          "X", "X", "X",
           "R", "R", "X",
           "R", "R", "X"
         ],
         R: [
-          "G", "G", "X",
+          "X", "X", "X",
           "X", "G", "G",
           "X", "G", "G"
         ]
@@ -604,6 +604,23 @@
     function createEmptyPll() {
       return { arrows: [] };
     }
+
+    const F2L_LAST_RIGHT_1 = {
+        U: [
+          "X", "X", "X",
+          "X", "Y", "R",
+          "X", "X", "R"
+        ],
+        F: [
+          "X", "X", "W",
+          "R", "R", "X",
+          "R", "R", "X"
+        ],
+        R: [
+          "G", "G", "X",
+          "X", "G", "G",
+          "X", "G", "G"
+    ]};
 
     const SUNE_OLL = {
       top: [0, 1, 0, 1, 1, 1, 0, 1, 0],
@@ -665,7 +682,7 @@
         algorithm: "U R U' R'",
         learned: false,
         isCustom: false,
-        f2lPattern: createDefaultF2l(),
+        f2lPattern: F2L_LAST_RIGHT_1,
         ollPattern: null,
         pllPattern: null
       },
