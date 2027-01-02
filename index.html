@@ -479,6 +479,8 @@
           <label style="display:flex; align-items:center; gap:0.4rem;">
             <input type="checkbox" id="onlyLearnedToggle" checked />
             <span>Csak a megtanultak</span>
+            <div id="practiceStageFilterBar" class="stage-filter-bar" aria-label="Gyakorlási szakasz szűrő"></div>
+            <button type="button" id="practiceShuffleBtn">Keverés</button>
           </label>
         </div>
         <div id="practiceCardArea" style="margin-top:1rem;"></div>
@@ -573,16 +575,16 @@
       return {
         U: [
           "X", "X", "X",
-          "X", "Y", "X",
-          "X", "X", "X"
+          "X", "Y", "R",
+          "X", "X", "R"
         ],
         F: [
-          "X", "X", "X",
+          "X", "X", "W",
           "R", "R", "X",
           "R", "R", "X"
         ],
         R: [
-          "X", "X", "X",
+          "G", "G", "X",
           "X", "G", "G",
           "X", "G", "G"
         ]
@@ -1104,6 +1106,28 @@ function renderOllSvg(data, { size = 120, interactive = false, onToggle = null }
     let customPllPattern = createEmptyPll();
     let pendingPllFrom = null;
     let editingAlgoId = null;
+    let practiceStageFilter = "ALL";
+    let practiceIsShuffled = false;
+    let shuffledIds = [];
+
+    function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+    document.getElementById("practiceShuffleBtn").addEventListener("click", () => {
+      practiceIsShuffled = !practiceIsShuffled;
+      shuffledIds = [];
+      practiceIndex = 0;
+      practiceRevealed = false;
+      document.getElementById("practiceShuffleBtn").textContent =
+        practiceIsShuffled ? "Keverés: BE" : "Keverés";
+      renderPractice();
+    });
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1474,77 +1498,132 @@ function renderOllSvg(data, { size = 120, interactive = false, onToggle = null }
       });
     }
 
-    function renderPractice() {
-      const area = document.getElementById("practiceCardArea");
-      const onlyLearned = document.getElementById("onlyLearnedToggle").checked;
-      let pool = getFilteredAlgorithms();
-      if (onlyLearned) {
-        pool = pool.filter(a => a.learned);
-      }
+function renderPracticeStageFilterBar(basePool) {
+  const bar = document.getElementById("practiceStageFilterBar");
+  const predefined = (STAGE_OPTIONS[state.method] || [])
+    .filter(o => o.value !== "__OTHER__")
+    .map(o => o.value);
 
-      area.innerHTML = "";
-
-      if (!pool.length) {
-        area.innerHTML = `<p class="muted">A jelenlegi szűrővel nincs gyakorolható algoritmus. Jelölj be „Megtanultam” állapotot a Tanulás fülön, vagy kapcsold ki a szűrőt.</p>`;
-        return;
-      }
-
-      if (practiceIndex >= pool.length) practiceIndex = 0;
-      const current = pool[practiceIndex];
-      const displayAlg = formatAlgorithmMoves(current.algorithm);
-
-      const card = document.createElement("div");
-      card.className = "card";
-      card.style.cssText = "background:var(--bg); text-align:center;";
-
-      card.innerHTML = `
-        <div class="muted">${escapeHtml(current.stage)} • ${practiceIndex + 1} / ${pool.length}</div>
-        <h3 style="margin:0.4rem 0;">${escapeHtml(current.name)}</h3>
-      `;
-
-      const svg = renderPatternForItem(current, 152);
-      if (svg) {
-        const svgWrap = document.createElement("div");
-        svgWrap.style.margin = "0.75rem 0";
-        svgWrap.appendChild(svg);
-        card.appendChild(svgWrap);
-      }
-
-      const algWrap = document.createElement("div");
-      if (practiceRevealed) {
-        algWrap.innerHTML = `<div class="alg-code" style="font-size:1.15rem;">${escapeHtml(displayAlg)}</div>`;
-      } else {
-        algWrap.innerHTML = `<p class="muted">Kattints a „Megoldás mutatása” gombra az algoritmus felfedéséhez.</p>`;
-      }
-      card.appendChild(algWrap);
-
-      const actions = document.createElement("div");
-      actions.className = "center-actions";
-      actions.style.marginTop = "1rem";
-
-      const revealBtn = document.createElement("button");
-      revealBtn.type = "button";
-      revealBtn.className = "primary";
-      revealBtn.textContent = practiceRevealed ? "Elrejtés" : "Megoldás mutatása";
-      revealBtn.addEventListener("click", () => {
-        practiceRevealed = !practiceRevealed;
-        renderPractice();
-      });
-
-      const nextBtn = document.createElement("button");
-      nextBtn.type = "button";
-      nextBtn.textContent = "Következő";
-      nextBtn.addEventListener("click", () => {
-        practiceRevealed = false;
-        practiceIndex = (practiceIndex + 1) % pool.length;
-        renderPractice();
-      });
-
-      actions.append(revealBtn, nextBtn);
-      card.appendChild(actions);
-      area.appendChild(card);
+  const extraStages = [];
+  basePool.forEach(item => {
+    const st = String(item.stage || "").trim();
+    if (
+      st &&
+      !predefined.some(p => p.toLowerCase() === st.toLowerCase()) &&
+      !extraStages.some(e => e.toLowerCase() === st.toLowerCase())
+    ) {
+      extraStages.push(st);
     }
+  });
 
+  const stages = [...predefined, ...extraStages];
+  if (
+    practiceStageFilter !== "ALL" &&
+    !stages.some(s => s.toLowerCase() === practiceStageFilter.toLowerCase())
+  ) {
+    practiceStageFilter = "ALL";
+  }
+
+  const buttons = [
+    { key: "ALL", label: `Összes (${basePool.length})` },
+    ...stages.map(st => ({
+      key: st,
+      label: `${st} (${basePool.filter(a => String(a.stage || "").trim().toLowerCase() === st.toLowerCase()).length})`
+    }))
+  ];
+
+  bar.innerHTML = buttons
+    .map(b => `<button type="button" class="stage-filter-btn ${practiceStageFilter.toLowerCase() === b.key.toLowerCase() ? "active" : ""}" data-practice-stage="${escapeHtml(b.key)}">${escapeHtml(b.label)}</button>`)
+    .join("");
+
+  bar.querySelectorAll("[data-practice-stage]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      practiceStageFilter = btn.dataset.practiceStage;
+      practiceIndex = 0;
+      practiceRevealed = false;
+      renderPractice();
+    });
+  });
+}
+
+function renderPractice() {
+  const area = document.getElementById("practiceCardArea");
+  const onlyLearned = document.getElementById("onlyLearnedToggle").checked;
+  const basePool = getFilteredAlgorithms();
+
+  renderPracticeStageFilterBar(basePool);
+
+  let pool = basePool;
+  if (practiceStageFilter !== "ALL") {
+    pool = pool.filter(a => String(a.stage || "").trim().toLowerCase() === practiceStageFilter.toLowerCase());
+  }
+  if (onlyLearned) {
+    pool = pool.filter(a => a.learned);
+  }
+  if (practiceIsShuffled && pool.length > 1) {
+  const poolIdSet = new Set(pool.map(a => a.id));
+  const validShuffled = shuffledIds.filter(id => poolIdSet.has(id));
+  if (validShuffled.length !== pool.length) {
+    shuffledIds = shuffleArray(pool.map(a => a.id));
+  }
+  const byId = new Map(pool.map(a => [a.id, a]));
+  pool = shuffledIds.map(id => byId.get(id)).filter(Boolean);
+  }
+
+  area.innerHTML = "";
+  if (!pool.length) {
+    area.innerHTML = `<p class="muted">Ebben a szakaszban / szűrővel nincs gyakorolható algoritmus. Jelölj be „Megtanultam” állapotot a Tanulás fülön, vagy kapcsold ki a szűrőt.</p>`;
+    return;
+  }
+
+  if (practiceIndex >= pool.length) practiceIndex = 0;
+  const current = pool[practiceIndex];
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.style.cssText = "background:var(--bg); text-align:center;";
+  card.innerHTML = `<div class="muted">${escapeHtml(current.stage)} • ${practiceIndex + 1} / ${pool.length}</div><h3 style="margin:0.4rem 0;">${escapeHtml(current.name)}</h3>`;
+
+  const svg = renderPatternForItem(current, 152);
+  if (svg) {
+    const wrap = document.createElement("div");
+    wrap.style.margin = "0.75rem 0";
+    wrap.appendChild(svg);
+    card.appendChild(wrap);
+  }
+
+  const algWrap = document.createElement("div");
+  algWrap.innerHTML = practiceRevealed
+    ? `<div class="alg-code" style="font-size:1.15rem;">${escapeHtml(formatAlgorithmMoves(current.algorithm))}</div>`
+    : `<p class="muted">Kattints a „Megoldás mutatása” gombra az algoritmus felfedéséhez.</p>`;
+  card.appendChild(algWrap);
+
+  const actions = document.createElement("div");
+  actions.className = "center-actions";
+  actions.style.marginTop = "1rem";
+
+  const revealBtn = document.createElement("button");
+  revealBtn.type = "button";
+  revealBtn.className = "primary";
+  revealBtn.textContent = practiceRevealed ? "Elrejtés" : "Megoldás mutatása";
+  revealBtn.addEventListener("click", () => {
+    practiceRevealed = !practiceRevealed;
+    renderPractice();
+  });
+
+  const nextBtn = document.createElement("button");
+  nextBtn.type = "button";
+  nextBtn.textContent = "Következő";
+  nextBtn.addEventListener("click", () => {
+    practiceRevealed = false;
+    practiceIndex = (practiceIndex + 1) % pool.length;
+    renderPractice();
+  });
+
+  actions.append(revealBtn, nextBtn);
+  card.appendChild(actions);
+  area.appendChild(card);
+}
     function renderF2lPalette() {
       const pal = document.getElementById("f2lPalette");
       pal.innerHTML = F2L_COLORS.map(c => `
@@ -1775,6 +1854,9 @@ function renderOllSvg(data, { size = 120, interactive = false, onToggle = null }
     document.getElementById("cubeSelect").addEventListener("change", e => {
       state.cubeType = e.target.value;
       activeStageFilter = "ALL";
+      practiceStageFilter = "ALL";
+      practiceIndex = 0;
+      practiceRevealed = false;
       saveState();
       refreshScramble();
       renderLearn();
@@ -1784,6 +1866,9 @@ function renderOllSvg(data, { size = 120, interactive = false, onToggle = null }
     document.getElementById("methodSelect").addEventListener("change", e => {
       state.method = e.target.value;
       activeStageFilter = "ALL";
+      practiceStageFilter = "ALL";
+      practiceIndex = 0;
+      practiceRevealed = false;
       saveState();
       if (!customForm.classList.contains("hidden") && editingAlgoId === null) {
         populateStageDropdown(state.method === "cfop" ? "F2L" : "1. lépés");
