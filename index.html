@@ -605,7 +605,7 @@
       return { arrows: [] };
     }
 
-    const F2L_LAST_RIGHT_1 = {
+    const F2L_LAST_RIGHT_1_F2L = {
         U: [
           "X", "X", "X",
           "X", "Y", "R",
@@ -621,19 +621,34 @@
           "X", "G", "G",
           "X", "G", "G"
     ]};
-
-    const SUNE_OLL = {
-      top: [0, 1, 0, 1, 1, 1, 0, 1, 0],
+      const F2L_LAST_RIGHT_2_F2L = {
+        U: [
+          "X", "X", "X",
+          "X", "Y", "X",
+          "X", "R", "R"
+        ],
+        F: [
+          "X", "G", "G",
+          "R", "R", "X",
+          "R", "R", "X"
+        ],
+        R: [
+          "W", "X", "X",
+          "X", "G", "G",
+          "X", "G", "G"
+    ]};
+    const FISH_DOWN_OLL = {
+      top: [0, 1, 0, 1, 1, 1, 1, 1, 0],
       up: [1, 0, 0],
       right: [1, 0, 0],
       down: [0, 0, 1],
       left: [0, 0, 0]
     };
 
-    const ANTISUNE_OLL = {
-      top: [0, 1, 0, 1, 1, 1, 0, 1, 0],
-      up: [0, 0, 1],
-      right: [0, 0, 0],
+    const FISH_UP_OLL = {
+      top: [0, 1, 1, 1, 1, 1, 0, 1, 0],
+      up: [0, 0, 0],
+      right: [0, 0, 1],
       down: [1, 0, 0],
       left: [1, 0, 0]
     };
@@ -643,6 +658,13 @@
         { from: 1, to: 3, bidi: false },
         { from: 3, to: 5, bidi: false },
         { from: 5, to: 1, bidi: false }
+      ]
+    };
+    const Triangle_EDGE_RIGHT_PLL = {
+      arrows: [
+        { from: 6, to: 4, bidi: false },
+        { from: 4, to: 8, bidi: false },
+        { from: 8, to: 6, bidi: false }
       ]
     };
 
@@ -678,39 +700,65 @@
         cubeType: "3x3x3",
         method: "cfop",
         stage: "F2L",
-        name: "Alap F2L pár beforgatása (jobb slot)",
+        name: "Alap F2L pár beforgatása (jobb slot_1)",
         algorithm: "U R U' R'",
         learned: false,
         isCustom: false,
-        f2lPattern: F2L_LAST_RIGHT_1,
+        f2lPattern: F2L_LAST_RIGHT_1_F2L,
         ollPattern: null,
         pllPattern: null
       },
       {
-        id: "3x3-cfop-sune",
+        id: "3x3-cfop-f2l-2",
+        cubeType: "3x3x3",
+        method: "cfop",
+        stage: "F2L",
+        name: "Alap F2L pár beforgatása (jobb slot_2)",
+        algorithm: "F R' F' R",
+        learned: false,
+        isCustom: false,
+        f2lPattern: F2L_LAST_RIGHT_2_F2L,
+        ollPattern: null,
+        pllPattern: null
+      },
+      {
+        id: "3x3-cfop-fish_down",
         cubeType: "3x3x3",
         method: "cfop",
         stage: "OLL",
-        name: "Sune (OLL 27)",
+        name: "Fish-Down (OLL 27)",
         algorithm: "R U R' U R U2 R'",
         learned: false,
         isCustom: false,
         f2lPattern: null,
-        ollPattern: SUNE_OLL,
+        ollPattern: FISH_DOWN_OLL,
         pllPattern: null
       },
       {
-        id: "3x3-cfop-antisune",
+        id: "3x3-cfop-fish_up",
         cubeType: "3x3x3",
         method: "cfop",
         stage: "OLL",
-        name: "Anti-Sune (OLL 26)",
+        name: "Fish-Up (OLL 26)",
         algorithm: "R U2 R' U' R U' R'",
         learned: false,
         isCustom: false,
         f2lPattern: null,
-        ollPattern: ANTISUNE_OLL,
+        ollPattern: FISH_UP_OLL,
         pllPattern: null
+      },
+      {
+        id: "3x3-cfop-Triangle_edge_right",
+        cubeType: "3x3x3",
+        method: "cfop",
+        stage: "PLL",
+        name: "Triangle (jobb él)",
+        algorithm: "R U' R U R U R U' R' U' R2",
+        learned: false,
+        isCustom: false,
+        f2lPattern: null,
+        ollPattern: null,
+        pllPattern: Triangle_EDGE_RIGHT_PLL
       },
       {
         id: "3x3-cfop-ua",
